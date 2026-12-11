@@ -1,18 +1,22 @@
-// Free browser voice: Microsoft Nepali voices in Edge (speech) + browser speech recognition.
+// Free browser voice: Microsoft Nepali voices in Edge (AI speaks) + browser speech recognition (manager answers).
 
 let voices = [];
+let keep = []; // keep utterances alive (Chrome/Edge bug: garbage-collected utterances go silent)
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+export const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
 export function loadVoices() {
   return new Promise(resolve => {
-    if (!('speechSynthesis' in window)) return resolve([]);
+    if (!canSpeak) return resolve([]);
     const got = () => { voices = speechSynthesis.getVoices(); return voices; };
     if (got().length) return resolve(voices);
     speechSynthesis.onvoiceschanged = () => resolve(got());
-    setTimeout(() => resolve(got()), 2000);
+    setTimeout(() => resolve(got()), 2500);
   });
 }
 
 export function allVoices() { return voices; }
+export function hasNepaliVoice() { return voices.some(v => /^ne/i.test(v.lang)); }
 
 export function pickVoice(name) {
   return voices.find(v => v.name === name)
@@ -22,26 +26,64 @@ export function pickVoice(name) {
     || null;
 }
 
-export function hasNepaliVoice() { return voices.some(v => /^ne/i.test(v.lang)); }
+// Other voices to try if the chosen one stays silent
+function fallbacks(first) {
+  const list = [
+    ...voices.filter(v => /^ne/i.test(v.lang)),
+    ...voices.filter(v => /^hi/i.test(v.lang) && v.localService),
+    ...voices.filter(v => /^hi/i.test(v.lang)),
+  ];
+  return [...new Set(list)].filter(v => v !== first);
+}
 
-export function speak(text, { voiceName = '', rate = 0.95 } = {}) {
+export let lastResult = null;
+
+function speakOnce(text, v, rate) {
   return new Promise(resolve => {
-    if (!('speechSynthesis' in window) || !text) return resolve();
-    speechSynthesis.cancel();
+    const synth = speechSynthesis;
     const u = new SpeechSynthesisUtterance(text);
-    const v = pickVoice(voiceName);
     if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'ne-NP'; }
     u.rate = rate;
-    let done = false;
-    const finish = () => { if (!done) { done = true; resolve(); } };
-    u.onend = finish; u.onerror = finish;
-    speechSynthesis.speak(u);
-    // safety: never block the interview if the voice engine hangs
-    setTimeout(finish, Math.max(8000, text.length * 180));
+    u.volume = 1;
+    keep.push(u);
+    let started = false, done = false;
+    const finish = r => {
+      if (done) return; done = true;
+      clearTimeout(t1); clearTimeout(t2);
+      keep = keep.filter(x => x !== u);
+      resolve({ voice: v ? v.name : 'default', ...r });
+    };
+    u.onstart = () => { started = true; };
+    u.onend = () => finish(started ? { ok: true } : { ok: false, error: 'no-sound' });
+    u.onerror = e => finish({ ok: false, error: e.error || 'error', started });
+    synth.resume();
+    synth.speak(u);
+    // Online (Natural) voices need internet; if nothing starts in 6s treat as failed
+    const t1 = setTimeout(() => { if (!started && !synth.speaking) { synth.cancel(); finish({ ok: false, error: 'no-sound' }); } }, 6000);
+    // never block the interview forever
+    const t2 = setTimeout(() => finish({ ok: started, error: started ? undefined : 'timeout' }), Math.max(15000, text.length * 220));
   });
 }
 
-export function stopSpeaking() { if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+// Speaks text. Returns {ok, voice, error}. Tries other Nepali/Hindi voices if the first one is silent.
+export async function speak(text, { voiceName = '', rate = 0.95 } = {}) {
+  if (!canSpeak || !text) return (lastResult = { ok: false, error: 'not-supported' });
+  if (!voices.length) await loadVoices();
+  const synth = speechSynthesis;
+  if (synth.speaking || synth.pending) { synth.cancel(); await sleep(200); }
+  const first = pickVoice(voiceName);
+  let r = await speakOnce(text, first, rate);
+  if (!r.ok && !['interrupted', 'canceled'].includes(r.error)) {
+    for (const v of fallbacks(first)) {
+      synth.cancel(); await sleep(150);
+      r = await speakOnce(text, v, rate);
+      if (r.ok || ['interrupted', 'canceled'].includes(r.error)) break;
+    }
+  }
+  return (lastResult = r);
+}
+
+export function stopSpeaking() { if (canSpeak) speechSynthesis.cancel(); }
 
 export const canListen = typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 

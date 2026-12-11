@@ -23,6 +23,7 @@ let user, branches = [], branchId = null, members = [], recent = [], questions =
   $('#who').textContent = user.full_name || user.email;
   $('#logout').onclick = async () => { await db.signOut(); location.href = 'index.html'; };
   $('#settingsBtn').onclick = openSettings;
+  $('#testVoice').onclick = testVoice;
 
   [branches, questions, rules] = await Promise.all([db.listBranches(), db.listQuestions(), db.listRules()]);
   questions = questions.filter(q => q.active !== false);
@@ -48,6 +49,33 @@ let user, branches = [], branchId = null, members = [], recent = [], questions =
   $('#filter').onchange = renderList;
   await refresh();
 })().catch(err => toast(err.message, 'err'));
+
+const VOICE_ERR = {
+  'no-sound': 'आवाज बजेन (voice did not start)',
+  'not-supported': 'यो browser मा AI आवाज छैन',
+  'synthesis-failed': 'Voice failed (internet needed for Online voices)',
+  'network': 'Internet problem — Online voice could not load',
+  'timeout': 'Voice timed out',
+  'not-allowed': 'Browser blocked sound — click on the page once and try again',
+};
+function speakStatus(state, r) {
+  const el = $('#speakStatus');
+  if (state === 'speaking') { el.className = 'speak-status'; el.textContent = '🔊 AI बोल्दैछ… (AI is speaking)'; return; }
+  if (state === 'ok') { el.className = 'speak-status'; el.textContent = settings.autoListen && voice.canListen ? '🎤 अब तपाईं बोल्नुहोस्… (your turn)' : '✍ उत्तर बोल्न 🎤 थिच्नुहोस् वा लेख्नुहोस्'; return; }
+  if (state === 'fail') {
+    el.className = 'speak-status err';
+    el.innerHTML = `⚠ ${esc(VOICE_ERR[r?.error] || ('Voice error: ' + (r?.error || '?')))}. ` +
+      `Check speaker volume, use <b>Microsoft Edge</b>, then press 🔊 Test voice or ⚙ Voice to choose another voice. Mic not started.`;
+    return;
+  }
+  el.className = 'speak-status hidden';
+}
+
+async function testVoice() {
+  const r = await voice.speak('नमस्ते। म असुली सहायक हुँ। मेरो आवाज सुनिन्छ भने ठिक छ।', settings);
+  if (r.ok) toast('✓ Voice working: ' + r.voice, 'ok');
+  else toast('✗ ' + (VOICE_ERR[r.error] || r.error) + ' — try another voice in ⚙ Voice', 'err');
+}
 
 function checkVoice() {
   const w = $('#voiceWarn');
@@ -106,7 +134,8 @@ function renderList() {
 /* ------------------------------ voice settings ------------------------------ */
 async function openSettings() {
   const vs = voice.allVoices();
-  const vopts = [['', 'Auto (Nepali if available)'], ...vs.map(v => [v.name, `${v.name} (${v.lang})`])];
+  const sorted = [...vs.filter(v => /^ne/i.test(v.lang)), ...vs.filter(v => /^hi/i.test(v.lang)), ...vs.filter(v => !/^(ne|hi)/i.test(v.lang))];
+  const vopts = [['', 'Auto (Nepali if available)'], ...sorted.map(v => [v.name, `${/^ne/i.test(v.lang) ? '★ ' : ''}${v.name} (${v.lang})${v.localService ? '' : ' – online'}`])];
   const r = await formDialog('Voice settings / आवाज सेटिङ', [
     { key: 'voiceName', label: 'AI voice', type: 'select', options: vopts, help: 'Edge: Microsoft Hemkala / Sagar Online (Natural) - Nepali' },
     { key: 'rate', label: 'Speed (0.6 – 1.4)', type: 'number' },
@@ -117,7 +146,7 @@ async function openSettings() {
   if (!r) return;
   Object.assign(settings, r, { rate: Math.min(1.4, Math.max(0.6, Number(r.rate) || 0.95)) });
   saveSettings();
-  voice.speak('नमस्ते, यो परीक्षण आवाज हो।', settings);
+  testVoice();
 }
 
 /* ------------------------------ interview ------------------------------ */
@@ -173,15 +202,30 @@ async function ask(text, { followup = false, label = '' } = {}) {
   currentText = text;
   bubble('ai' + (followup ? ' fu' : ''), text, label || (followup ? 'Cross-question / थप प्रश्न' : 'AI'));
   $('#answer').value = '';
+  stopListening();
   const p = new Promise(r => { resolver = r; });
-  if (settings.autoSpeak) await voice.speak(text, settings);
-  if (resolver && settings.autoListen) startListening();
+  let spoke = { ok: true };
+  if (settings.autoSpeak) {
+    speakStatus('speaking');
+    $('#micBtn').disabled = true;
+    spoke = await voice.speak(text, settings);
+    $('#micBtn').disabled = false;
+    speakStatus(spoke.ok ? 'ok' : 'fail', spoke);
+  } else speakStatus('ok');
+  // Mic starts only after the AI has really finished speaking
+  if (resolver && spoke.ok && settings.autoListen) startListening();
   $('#answer').focus();
   return p;
 }
 
 $('#micBtn').onclick = () => (listening ? stopListening() : startListening());
-$('#repeatBtn').onclick = () => { stopListening(); voice.speak(currentText, settings); };
+$('#repeatBtn').onclick = async () => {
+  stopListening();
+  speakStatus('speaking');
+  const r = await voice.speak(currentText, settings);
+  speakStatus(r.ok ? 'ok' : 'fail', r);
+  if (r.ok && resolver && settings.autoListen) startListening();
+};
 $('#skipBtn').onclick = () => { bubble('me', '(छोडियो / skipped)'); giveAnswer(SKIP); };
 $('#sendBtn').onclick = sendAnswer;
 $('#answer').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendAnswer(); } });
@@ -244,6 +288,7 @@ async function runInterview(member) {
       st.qa.push({ q: ft, a: fa === SKIP ? '' : fa, field: q.field, followup: true, rule: r.name });
     }
   }
+  speakStatus('');
   bubble('ai', 'धन्यवाद! अब तलको सारांश जाँचेर Save गर्नुहोस्।');
   if (settings.autoSpeak) voice.speak('धन्यवाद! अब सारांश जाँचेर सेभ गर्नुहोस्।', settings);
   showSummary(st);
