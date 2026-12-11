@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Branch Manager – Recovery Follow-up</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>असुली फलो-अप</h1>
+    <select id="branchSel" class="hidden" style="width:auto"></select>
+    <span class="sp"></span>
+    <span class="who" id="who"></span>
+    <a class="btn sm hidden" id="adminLink" href="admin.html">Admin panel</a>
+    <button class="btn sm" id="settingsBtn">⚙ Voice</button>
+    <button class="btn sm" id="logout">Logout</button>
+  </header>
+  <main>
+    <div id="demoBanner" class="banner hidden"><b>DEMO MODE</b> — data is saved only in this browser.</div>
+    <div id="voiceWarn" class="banner hidden"></div>
+
+    <!-- member list -->
+    <section id="listView">
+      <div class="stats" id="stats"></div>
+      <div class="card">
+        <div class="row" style="margin-bottom:12px">
+          <h2 class="grow" style="margin:0">सदस्यहरू / Overdue members</h2>
+          <input id="search" placeholder="Search name / code…" style="max-width:240px">
+          <select id="filter" style="max-width:200px">
+            <option value="pending">बाँकी / Pending</option>
+            <option value="done">सोधिसकेको / Done</option>
+            <option value="all">सबै / All</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto"><table id="memberTable"></table></div>
+      </div>
+    </section>
+
+    <!-- interview -->
+    <section id="interviewView" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0" id="ivTitle"></h2>
+          <button class="btn danger sm" id="endBtn">✕ End / बन्द</button></div>
+        <div class="member-card" id="memberCard"></div>
+      </div>
+      <div class="card">
+        <div class="chat" id="chat"></div>
+      </div>
+      <div class="card answer-box" id="answerBox">
+        <textarea id="answer" rows="3" placeholder="बोल्नुहोस् वा यहाँ लेख्नुहोस्… (Ctrl+Enter = पठाउनुहोस्)"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn mic" id="micBtn">🎤 बोल्नुहोस्</button>
+          <button class="btn" id="repeatBtn">🔁 फेरि सुन्नुहोस्</button>
+          <button class="btn" id="skipBtn">⏭ छोड्नुहोस्</button>
+          <span class="grow"></span>
+          <button class="btn primary big" id="sendBtn">पठाउनुहोस् ➤</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- summary -->
+    <section id="summaryView" class="hidden">
+      <div class="card">
+        <h2>सारांश जाँच गर्नुहोस् / Check summary</h2>
+        <p class="muted">AI ले बुझेको कुरा तल छ। मिलेन भने सच्याएर Save गर्नुहोस्।</p>
+        <form id="sumForm"></form>
+      </div>
+      <div class="card"><h2>पूरा कुराकानी / Full conversation</h2><div id="sumQA"></div></div>
+    </section>
+  </main>
+  <script type="module" src="js/manager.js"></script>
+</body>
+</html>

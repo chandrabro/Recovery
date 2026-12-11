@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin – Recovery Follow-up Assistant</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Admin panel</h1>
+    <span class="sp"></span>
+    <span class="who" id="who"></span>
+    <a class="btn sm" href="manager.html">🎤 Interview page</a>
+    <button class="btn sm hidden" id="resetDemo">Reset demo</button>
+    <button class="btn sm" id="logout">Logout</button>
+  </header>
+  <main>
+    <div id="demoBanner" class="banner hidden"><b>DEMO MODE</b> — Supabase is not connected, data is saved only in this browser. See README to connect the free database.</div>
+    <nav class="tabs" id="tabs">
+      <a href="#dashboard">📊 Dashboard</a>
+      <a href="#responses">📝 Responses</a>
+      <a href="#members">👥 Members</a>
+      <a href="#questions">❓ Questions</a>
+      <a href="#rules">🔀 Cross-questions</a>
+      <a href="#branches">🏢 Branches</a>
+      <a href="#users">🔑 Users</a>
+      <a href="#settings">⚙ Settings</a>
+    </nav>
+    <div id="view">Loading…</div>
+  </main>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+﻿member_code,name,branch_code,branch_name,phone,center,loan_amount,overdue_amount,overdue_days
+M0001,सीता श्रेष्ठ,KTM,Kathmandu,9841000001,Kalimati Center,100000,12500,35
+M0002,राम बहादुर थापा,KTM,Kathmandu,9841000002,Kalimati Center,150000,42000,120
+M0003,गीता गुरुङ,KTM,Kathmandu,9841000003,Balkhu Center,80000,6000,15
+M0004,हरि प्रसाद शर्मा,KTM,Kathmandu,9841000004,Balkhu Center,200000,25000,64
+M0005,कमला तामाङ,PKR,Pokhara,9856000005,Lakeside Center,90000,9000,22
+M0006,बिष्णु के.सी.,PKR,Pokhara,9856000006,Lakeside Center,120000,30000,95
+M0007,मीना मगर,PKR,Pokhara,9856000007,Bagar Center,60000,4500,10
+M0008,दिल बहादुर राई,PKR,Pokhara,9856000008,Bagar Center,175000,52000,150
+M0009,सरिता पौडेल,BTW,Butwal,9857000009,Traffic Chowk Center,70000,7000,18
+M0010,कृष्ण चौधरी,BTW,Butwal,9857000010,Traffic Chowk Center,110000,21000,48
+M0011,लक्ष्मी अधिकारी,BTW,Butwal,9857000011,Golpark Center,95000,15000,72
+M0012,गणेश बस्नेत,BTW,Butwal,9857000012,Golpark Center,130000,38000,110
